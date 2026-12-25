@@ -18,11 +18,9 @@ To control an electrical device remotely through a cloud platform using MQTT com
 - Cloud Platform such as Blynk or ThingSpeak
 - MQTT Broker / MQTT Service
 
-# Circuit Diagram
 
----
-To upload
----
+
+
 
 # Procedure
 
@@ -92,11 +90,77 @@ To upload
 
 # Program
 
+#include <WiFi.h>
+#include <PubSubClient.h>
+
+const char* ssid = "YOUR_WIFI_NAME";
+const char* password = "YOUR_WIFI_PASSWORD";
+
+const char* mqtt_server = "broker.hivemq.com";
+const char* topic = "haritha/esp32/led";
+
+WiFiClient espClient;
+PubSubClient client(espClient);
+
+int ledPin = 2;
+
+void callback(char* topic, byte* message, unsigned int length) {
+  String msg = "";
+
+  for (int i = 0; i < length; i++) {
+    msg += (char)message[i];
+  }
+
+  if (msg == "ON") {
+    digitalWrite(ledPin, HIGH);
+    Serial.println("LED ON");
+  }
+  else if (msg == "OFF") {
+    digitalWrite(ledPin, LOW);
+    Serial.println("LED OFF");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(ledPin, OUTPUT);
+
+  WiFi.begin(ssid, password);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+  }
+
+  Serial.println("WiFi Connected");
+
+  client.setServer(mqtt_server, 1883);
+  client.setCallback(callback);
+}
+
+void reconnect() {
+  while (!client.connected()) {
+    if (client.connect("ESP32_LED_Client")) {
+      Serial.println("MQTT Connected");
+      client.subscribe(topic);
+    } else {
+      delay(2000);
+    }
+  }
+}
+
+void loop() {
+  if (!client.connected()) {
+    reconnect();
+  }
+  client.loop();
+}
+
+OUTPUT:
+
+<img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/98c3f570-a2bc-4312-8ca8-eb06adef2980" />
 
 
-> **Note:** The above program is written for an **ESP32** using the `WiFi.h` library. Replace the Wi-Fi credentials, MQTT broker address, and MQTT topic with the values used in the laboratory setup.
 
-# Observation
 
 
 # Result
